@@ -34,6 +34,7 @@ PANEL_PASSWORD="${PANEL_PASSWORD:-}"
 TMOD_LAUNCH="${TMOD_LAUNCH:-}"
 PANEL_DISABLE="${PANEL_DISABLE:-0}"
 PANEL_UPDATE="${PANEL_UPDATE:-0}"
+PANEL_FORCE_NODE_DOWNLOAD="${PANEL_FORCE_NODE_DOWNLOAD:-0}"
 
 if [ -f "$ENV_FILE" ]; then
   set +u
@@ -68,6 +69,15 @@ PANEL_PASSWORD="${PANEL_PASSWORD:-}"
 TMOD_LAUNCH="${TMOD_LAUNCH:-}"
 PANEL_DISABLE="${PANEL_DISABLE:-0}"
 PANEL_UPDATE="${PANEL_UPDATE:-0}"
+PANEL_FORCE_NODE_DOWNLOAD="${PANEL_FORCE_NODE_DOWNLOAD:-0}"
+
+case "$PANEL_PORT" in
+  ''|*[!0-9]*) PANEL_PORT=3000 ;;
+esac
+if [ "$PANEL_PORT" -lt 1 ] || [ "$PANEL_PORT" -gt 65535 ]; then
+  log "PANEL_PORT 无效，使用默认 3000"
+  PANEL_PORT=3000
+fi
 
 if [ -z "$TMOD_LAUNCH" ]; then
   if [ -f "$ROOT/tModLoader.dll" ]; then
@@ -90,6 +100,19 @@ else
   log "缺少 curl/wget，无法准备面板；将直接启动游戏服务器"
 fi
 
+extract_node() { # tarball
+  mkdir -p "$PANEL_DIR/runtime"
+  if tar -xzf "$1" -C "$PANEL_DIR/runtime" --strip-components=1 2>/dev/null; then
+    return 0
+  fi
+  tar -xzf "$1" -C "$PANEL_DIR/runtime" 2>/dev/null || return 1
+  NODEDIR="$(find "$PANEL_DIR/runtime" -maxdepth 1 -type d -name 'node-v*' | head -1)"
+  [ -n "$NODEDIR" ] || return 1
+  ( shopt -s dotglob 2>/dev/null; mv "$NODEDIR"/* "$PANEL_DIR/runtime"/ 2>/dev/null ) || true
+  rmdir "$NODEDIR" 2>/dev/null || true
+  return 0
+}
+
 node_ok() {
   [ -x "$1" ] || return 1
   "$1" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=5)?0:1)' 2>/dev/null
@@ -106,7 +129,7 @@ direct_launch() {
 
 # ---------------------------------------------------------------------- Node
 NODE_BIN=""
-if have node && node_ok "$(command -v node)"; then
+if [ "$PANEL_FORCE_NODE_DOWNLOAD" != "1" ] && have node && node_ok "$(command -v node)"; then
   NODE_BIN="$(command -v node)"
   log "使用系统 Node: $("$NODE_BIN" -v)"
 elif node_ok "$PANEL_DIR/runtime/bin/node"; then
@@ -137,7 +160,7 @@ else
             log "缺少 sha256 校验工具，跳过校验"
           fi
           if [ "$VERIFIED" = "1" ]; then
-            if tar -xzf "$PANEL_DIR/runtime/$FILE" -C "$PANEL_DIR/runtime" --strip-components=1 2>/dev/null; then
+            if extract_node "$PANEL_DIR/runtime/$FILE"; then
               rm -f "$PANEL_DIR/runtime/$FILE" "$PANEL_DIR/runtime/SHASUMS256.txt"
               if node_ok "$PANEL_DIR/runtime/bin/node"; then
                 NODE_BIN="$PANEL_DIR/runtime/bin/node"
