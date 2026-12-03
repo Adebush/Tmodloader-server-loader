@@ -186,6 +186,12 @@ test('无结果时返回空列表而不是报错', async () => {
   assert.deepEqual(res.items, []);
 });
 
+test('拼音查询扩展到英文关键词', () => {
+  assert.ok(indexer.expandQuery('zaie').includes('calamity'));
+  assert.ok(indexer.expandQuery('瑟银').includes('thorium'));
+  assert.ok(indexer.expandQuery('zai e').includes('calamity'));
+});
+
 test('分析器不丢中文与拼音 token', () => {
   const a = search.analyze('灾厄 Calamity');
   assert.ok(a.strong.includes('灾厄'));

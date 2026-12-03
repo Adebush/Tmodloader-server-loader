@@ -13,6 +13,7 @@ function initPinyin() {
     pinyinReady = import('pinyin')
       .then((mod) => {
         pinyinFn = mod.pinyin || mod.default;
+        buildPinyinAliasIndex();
         return pinyinFn;
       })
       .catch(() => {
@@ -21,6 +22,27 @@ function initPinyin() {
       });
   }
   return pinyinReady;
+}
+
+// Pinyin alias -> English keyword, so "zaie" also searches Steam for "calamity".
+const reversePinyin = new Map();
+
+function buildPinyinAliasIndex() {
+  if (!pinyinFn) return;
+  reversePinyin.clear();
+  for (const entry of seedEntries) {
+    const keyword = entry.match
+      .slice()
+      .sort((a, b) => (a.endsWith('mod') ? 1 : 0) - (b.endsWith('mod') ? 1 : 0) || a.length - b.length)[0];
+    if (!keyword) continue;
+    for (const alias of entry.aliases) {
+      const { pinyin } = transliterate(alias);
+      if (!pinyin || pinyin === normText(alias)) continue;
+      const list = reversePinyin.get(pinyin) || [];
+      if (!list.includes(keyword)) list.push(keyword);
+      reversePinyin.set(pinyin, list);
+    }
+  }
 }
 
 function stripTones(s) {
@@ -77,9 +99,22 @@ function expandQuery(query) {
   const compact = normText(query);
   if (!compact) return [];
   const out = [];
+  const push = (keywords) => {
+    for (const kw of keywords || []) if (!out.includes(kw)) out.push(kw);
+  };
   for (const [alias, keywords] of reverseAliases) {
-    if (alias.length >= 2 && compact.includes(alias)) {
-      for (const kw of keywords) if (!out.includes(kw)) out.push(kw);
+    if (alias.length >= 2 && compact.includes(alias)) push(keywords);
+  }
+  // Latin query that is exactly a pinyin alias ("zaie" -> calamity).
+  if (/^[a-z]{3,}$/.test(compact)) {
+    if (reversePinyin.has(compact)) push(reversePinyin.get(compact));
+    else {
+      for (const [pinyin, keywords] of reversePinyin) {
+        if (pinyin.length > compact.length && pinyin.startsWith(compact) && pinyin.length - compact.length <= 2) {
+          push(keywords);
+          break;
+        }
+      }
     }
   }
   return out.slice(0, 3);

@@ -7,7 +7,7 @@
 <p>
   <img alt="node" src="https://img.shields.io/badge/Node.js-22.5%2B-3c873a" />
   <img alt="license" src="https://img.shields.io/badge/license-MIT-2563eb" />
-  <img alt="tests" src="https://img.shields.io/badge/tests-19%20passed-0f9d58" />
+  <img alt="tests" src="https://img.shields.io/badge/tests-20%20passed-0f9d58" />
 </p>
 
 ![仪表盘](docs/assets/dashboard-light.png)
@@ -470,12 +470,12 @@ npm test
 
 覆盖：
 
-- 搜索：中文名、英文名、部分词、大小写/空格、拼音、别名、作者、多词、排序、空结果；
+- 搜索：中文名、英文名、部分词、大小写/空格、拼音、拼音扩展、别名、作者、多词、排序、空结果；
 - 路径穿越防护；
 - `.wld` 头部解析（含中文世界名、种子、大小、难度）；
 - 后台任务状态持久化。
 
-当前结果：**19 passed**。
+当前结果：**20 passed**。
 
 ---
 
