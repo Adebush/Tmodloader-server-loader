@@ -39,6 +39,14 @@ bash install.sh --yes --port 12345
 
 其它参数：`--tmod-dir`、`--dir`、`--password`、`--no-start`、`--scan-only`。
 
+装完后如果简幻欢要求填写「启动命令」，填安装器打印的那行，通常是：
+
+```bash
+cd /root/tmodloader-panel && ./run.sh
+```
+
+`./run.sh` 使用安装时探测到的 Node 绝对路径，不依赖登录 shell 的 PATH；容器重启后由简幻欢守护进程负责拉起。
+
 登录后如果仍未配置服务器，面板会弹出「自动扫描」向导（见下图），点一下即可：
 
 ![自动检测](docs/assets/setup-wizard.png)

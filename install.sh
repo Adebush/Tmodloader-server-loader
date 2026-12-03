@@ -370,6 +370,13 @@ fi
 EOF
 chmod +x "$DIR/stop.sh"
 
+cat > "$DIR/run.sh" <<EOF
+#!/usr/bin/env bash
+cd "\$(dirname "\$0")" || exit 1
+exec "$NODE_BIN" server/index.js
+EOF
+chmod +x "$DIR/run.sh"
+
 cat > "$DIR/start-bg.sh" <<EOF
 #!/usr/bin/env bash
 cd "\$(dirname "\$0")" || exit 1
@@ -392,7 +399,8 @@ tModLoader Server Loader
 安装目录: ${DIR}
 tModLoader: ${TMOD_DIR:-未配置（登录后在面板里设置）}
 
-启动: ./start-bg.sh
+开机自启(前台): cd ${DIR} && ./run.sh
+手动后台: ./start-bg.sh
 停止: ./stop.sh
 日志: tail -f ${DIR}/panel.log
 EOF
@@ -446,7 +454,8 @@ printf '  面板地址   %shttp://<实例地址>:%s%s\n' "$BLUE" "$PORT" "$NC"
 printf '  管理员密码 %s%s%s\n' "$BOLD" "$PASSWORD" "$NC"
 printf '  安装目录   %s\n' "$DIR"
 printf '  tModLoader %s\n' "${TMOD_DIR:-未配置（登录后可在面板里自动检测）}"
-printf '  启动/停止  ./start-bg.sh  /  ./stop.sh\n'
+printf '  开机自启   cd %s && ./run.sh  （填到简幻欢启动命令）\n' "$DIR"
+printf '  手动后台   ./start-bg.sh    停止: ./stop.sh\n'
 printf '  查看日志   tail -f %s/panel.log\n' "$DIR"
 printf '%s\n\n' "${BOLD}==========================================${NC}"
 if [ "$GENERATED_PASSWORD" = "1" ]; then
