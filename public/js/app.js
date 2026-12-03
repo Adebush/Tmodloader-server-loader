@@ -51,6 +51,10 @@ async function navigate() {
     return;
   }
   currentRoute = name;
+  // A modal opened on the previous page must not survive navigation.
+  const modalRoot = document.getElementById('modal-root');
+  if (modalRoot) modalRoot.innerHTML = '';
+  closeDrawer();
   const meta = ROUTES[name];
   document.getElementById('page-title').textContent = meta.title;
   document.getElementById('page-subtitle').textContent = meta.subtitle;

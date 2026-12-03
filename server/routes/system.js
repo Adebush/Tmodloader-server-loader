@@ -9,6 +9,7 @@ const { tmodServer } = require('../tmod');
 const { tmodPaths, tmodBinary, PORT, ROOT } = require('../config');
 const { loadSettings } = require('../db');
 const { jobs } = require('../jobs');
+const { logBus } = require('../logbus');
 const { asyncWrap, badRequest } = require('./helpers');
 
 const router = express.Router();
