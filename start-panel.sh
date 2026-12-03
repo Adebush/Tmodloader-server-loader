@@ -25,6 +25,7 @@ PANEL_DIR="$ROOT/tmod-panel"
 ENV_FILE="$ROOT/panel.env"
 REPO="Adebush/Tmodloader-server-loader"
 BRANCH="main"
+RUNTIME_VERSION="1.1.0"
 
 log() { printf '[tml-panel] %s\n' "$*"; }
 
@@ -198,9 +199,10 @@ ensure_panel() {
   TMP="$(mktemp -d 2>/dev/null || echo /tmp/tml-panel-dl)"
   mkdir -p "$TMP"
   for URL in \
-    "https://cdn.jsdelivr.net/gh/$REPO@$BRANCH/dist/panel-runtime.tar.gz" \
-    "https://raw.githubusercontent.com/$REPO/$BRANCH/dist/panel-runtime.tar.gz" \
-    "https://github.com/$REPO/raw/$BRANCH/dist/panel-runtime.tar.gz"; do
+    "https://cdn.jsdelivr.net/gh/$REPO@$BRANCH/dist/panel-runtime-${RUNTIME_VERSION}.tar.gz" \
+    "https://raw.githubusercontent.com/$REPO/$BRANCH/dist/panel-runtime-${RUNTIME_VERSION}.tar.gz" \
+    "https://github.com/$REPO/raw/$BRANCH/dist/panel-runtime-${RUNTIME_VERSION}.tar.gz" \
+    "https://cdn.jsdelivr.net/gh/$REPO@$BRANCH/dist/panel-runtime.tar.gz"; do
     if fetch "$URL" "$TMP/panel-runtime.tar.gz" 2>/dev/null; then
       if tar -xzf "$TMP/panel-runtime.tar.gz" -C "$ROOT" 2>/dev/null && [ -f "$PANEL_DIR/server/index.js" ]; then
         log "面板下载完成"
