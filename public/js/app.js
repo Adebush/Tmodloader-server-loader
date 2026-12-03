@@ -151,6 +151,19 @@ async function enterApp() {
   startStatusPolling();
   await navigate();
   refreshStatus();
+  maybeOnboard();
+}
+
+async function maybeOnboard() {
+  if (sessionStorage.getItem('tml-setup-dismissed') === '1') return;
+  try {
+    const status = await api.get('/api/setup/status');
+    if (status.configured && status.binary) return;
+    const { openSetupWizard } = await import('./views/setup.js');
+    openSetupWizard({ firstRun: true, onDone: () => location.reload() });
+  } catch {
+    /* onboarding is optional; the settings page still works */
+  }
 }
 
 async function boot() {

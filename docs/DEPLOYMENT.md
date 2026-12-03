@@ -21,13 +21,38 @@
 
 ## 1. 简幻欢（通用，适用于所有实例）
 
-### 1.1 开通端口
+### 1.1 最简单：一键安装
+
+在简幻欢的**终端 / 命令执行**里运行：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Adebush/Tmodloader-server-loader/main/install.sh -o install.sh
+bash install.sh
+```
+
+脚本会扫描整个容器（不只 `/root`）寻找 tModLoader，按分数列出候选目录，选一个即可；同时会询问端口并生成密码。完成后打印访问地址、密码和启停命令。
+
+全自动（适合已经知道端口和目录）：
+
+```bash
+bash install.sh --yes --port 12345 --tmod-dir /home/container/tmodloader
+```
+
+如果只想先看看服务器在哪：
+
+```bash
+bash install.sh --scan-only
+```
+
+> 安装器只在用户目录写入，不需要 root；Node 缺失时会下载官方独立运行时到面板目录下的 `runtime/`。
+
+### 1.2 手动安装：开通端口
 
 1. 打开简幻欢实例控制台。
 2. 使用积分开通一个新的**网络端口**，记下端口号（例如 `12345`）。
 3. 该端口只给面板使用；泰拉瑞亚游戏端口（默认 `7777`）保持不变。
 
-### 1.2 上传代码
+### 1.3 上传代码
 
 任选一种：
 
@@ -41,7 +66,7 @@ npm install --omit=dev
 unzip tmodloader-server-loader.zip -d /home/container/
 ```
 
-### 1.3 配置环境变量
+### 1.4 配置环境变量
 
 在简幻欢的「启动命令 / 环境变量」中填写：
 
@@ -55,7 +80,7 @@ TMOD_DIR=/home/container/tmodloader
 > `TMOD_DIR` 指向包含 `tModLoader.dll` 或 `tModLoaderServer` 的目录。
 > 不确定时先启动面板，在「设置」页查看自动检测结果。
 
-### 1.4 启动命令
+### 1.5 启动命令
 
 ```bash
 cd /home/container/tmodloader-server-loader && ./start.sh
@@ -69,7 +94,7 @@ node server/index.js
 
 `start.sh` 会检查 Node 版本、缺依赖时自动安装，然后前台运行面板（适合被守护进程托管）。
 
-### 1.5 首次初始化
+### 1.6 首次初始化
 
 1. 浏览器访问 `http://实例地址:12345`。
 2. 输入首次密码（控制台输出或 `data/initial-password.txt`）。
@@ -78,7 +103,7 @@ node server/index.js
 5. 「世界」创建或启用一个世界。
 6. 「仪表盘 → 启动」。
 
-### 1.6 与自带启动项冲突
+### 1.7 与自带启动项冲突
 
 若简幻欢容器里已有开机启动的 tModLoader：
 

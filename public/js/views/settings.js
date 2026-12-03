@@ -25,6 +25,7 @@ export function render(root) {
           <div style="grid-column:1/-1" class="row wrap">
             <button class="btn btn-primary" type="submit">${icon('save')}保存路径</button>
             <button class="btn btn-ghost" type="button" id="redetect">${icon('refresh')}重新检测</button>
+            <button class="btn btn-ghost" type="button" id="auto-detect">${icon('search')}自动扫描安装位置</button>
           </div>
         </form>
         <dl class="kv" style="margin-top:14px" id="detect-info"></dl>
@@ -193,6 +194,11 @@ export function render(root) {
   $('redetect').addEventListener('click', async () => {
     await loadSettings();
     toast('已重新检测', 'ok');
+  });
+
+  $('auto-detect').addEventListener('click', async () => {
+    const { openSetupWizard } = await import('./setup.js');
+    openSetupWizard({ onDone: () => loadSettings() });
   });
 
   $('steam-form').addEventListener('submit', (event) => {

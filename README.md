@@ -7,10 +7,41 @@
 <p>
   <img alt="node" src="https://img.shields.io/badge/Node.js-22.5%2B-3c873a" />
   <img alt="license" src="https://img.shields.io/badge/license-MIT-2563eb" />
-  <img alt="tests" src="https://img.shields.io/badge/tests-20%20passed-0f9d58" />
+  <img alt="tests" src="https://img.shields.io/badge/tests-22%20passed-0f9d58" />
 </p>
 
 ![仪表盘](docs/assets/dashboard-light.png)
+
+---
+
+## 30 秒安装（推荐）
+
+不需要会 Linux，也不需要知道服务器目录在哪：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Adebush/Tmodloader-server-loader/main/install.sh -o install.sh
+bash install.sh
+```
+
+安装器会自动：
+
+1. 检查 Node.js（没有就下载独立运行时，**不需要 root**）；
+2. 下载面板并安装依赖；
+3. **扫描整台机器**，列出所有 tModLoader 安装位置供你选（简幻欢文件管理器只能看 `/root` 也没关系）；
+4. 询问端口（填简幻欢积分开通的端口）并生成密码；
+5. 可选后台启动，最后打印访问地址与密码。
+
+全自动模式：
+
+```bash
+bash install.sh --yes --port 12345
+```
+
+其它参数：`--tmod-dir`、`--dir`、`--password`、`--no-start`、`--scan-only`。
+
+登录后如果仍未配置服务器，面板会弹出「自动扫描」向导（见下图），点一下即可：
+
+![自动检测](docs/assets/setup-wizard.png)
 
 ---
 
@@ -44,6 +75,12 @@
 - **整合包**：支持 `.zip`（内含多个 `.tmod`）与单个 `.tmod` 批量导入；也支持按工坊 ID / 链接安装单个模组。
 - **中文可搜**：内置常用中英对照别名（灾厄、瑟银、魔法存储、法狗、首领清单……），支持拼音、英文、部分关键词、作者名，并可手动补充别名。
 - **按热度排序**：本地索引按订阅数排序，避免 Steam 默认「趋势」把冷门结果顶到前面。
+
+### 零门槛部署
+
+- **一键安装脚本**：自动找 Node、自动扫描 tModLoader、写配置、可选后台启动。
+- **面板内自动检测**：首次登录弹出向导，扫描 `/root`、`/home`、`/opt`、`/srv`、`/mnt` 等位置，按可用性打分，点选即用。
+- 特别适合简幻欢这类「文件管理器只暴露 `/root`」的环境。
 
 ### 服务器状态与玩家
 
@@ -90,16 +127,22 @@
 
 ## 快速开始
 
-### 环境要求
+### 方式一：一键安装（推荐）
+
+见上方「30 秒安装」。脚本支持交互与 `--yes` 全自动，适用于所有 Linux 发行版与 macOS。
+
+### 方式二：手动安装
+
+#### 环境要求
 
 - **Node.js >= 22.5**（使用内置 `node:sqlite`，无需编译原生模块）
 - tModLoader 专用服务器（任意 1.4.4 版本）
 - 可选：SteamCMD + 拥有泰拉瑞亚的 Steam 账号（用于工坊下载）
 
-### 安装
+#### 安装
 
 ```bash
-git clone <your-repo-url> tmodloader-server-loader
+git clone https://github.com/Adebush/Tmodloader-server-loader.git tmodloader-server-loader
 cd tmodloader-server-loader
 npm install
 
@@ -317,6 +360,7 @@ tmodloader-server-loader/
 │   ├── index.js            # HTTP + WebSocket 入口
 │   ├── env.js              # 轻量 .env 读取
 │   ├── config.js           # 路径推导、可执行文件探测
+│   ├── discover.js         # 扫描整机 tModLoader 安装位置
 │   ├── db.js               # SQLite schema、设置读写
 │   ├── auth.js             # 会话 / 密码 / 限流
 │   ├── tmod.js             # 服务器进程管理
@@ -328,8 +372,9 @@ tmodloader-server-loader/
 ├── public/                 # 无构建前端
 │   ├── index.html
 │   ├── css/app.css
-│   └── js/{api,ui,state,app}.js + views/
+│   └── js/{api,ui,state,app}.js + views/（含 setup.js 首次配置向导）
 ├── tests/                  # node:test
+├── install.sh              # 一键安装器
 ├── scripts/sync-workshop.js
 ├── docs/
 ├── .env.example
@@ -426,6 +471,9 @@ tmodloader-server-loader/
 | `POST` | `/api/login` | 登录 |
 | `POST` | `/api/logout` | 退出 |
 | `POST` | `/api/password` | 修改密码 |
+| `GET` | `/api/setup/status` | 是否已找到 tModLoader |
+| `GET` | `/api/setup/scan` | 扫描本机安装位置（`force=1` 强制刷新） |
+| `POST` | `/api/setup/apply` | 验证并保存 tModLoader 目录 |
 | `GET` | `/api/status` | 服务器 + 系统 + 磁盘 + 任务 |
 | `POST` | `/api/server/start\|stop\|restart` | 服务器生命周期 |
 | `GET/PUT` | `/api/server/config` | serverconfig.txt 读写 |
@@ -473,9 +521,10 @@ npm test
 - 搜索：中文名、英文名、部分词、大小写/空格、拼音、拼音扩展、别名、作者、多词、排序、空结果；
 - 路径穿越防护；
 - `.wld` 头部解析（含中文世界名、种子、大小、难度）；
-- 后台任务状态持久化。
+- 后台任务状态持久化；
+- tModLoader 目录扫描与路径校验。
 
-当前结果：**20 passed**。
+当前结果：**22 passed**。
 
 ---
 
@@ -483,6 +532,9 @@ npm test
 
 **Q：搜「灾厄」找不到 Calamity Mod？**  
 先确认已同步索引（或开启「深度搜索」）。面板会先查本地索引，本地不足时自动向 Steam 补全，并用别名把中文映射到英文再搜。仍找不到时，可在模组详情里手动添加别名。
+
+**Q：不知道 tModLoader 装在哪 / 文件管理器看不到服务器目录？**  
+用一键安装脚本，它会扫描整台机器；已经装好面板的话，首次登录会自动弹出扫描向导，也可以在「设置 → 自动扫描安装位置」或仪表盘「自动检测服务器」里触发。扫描范围包括 `/root`、`/home`、`/opt`、`/srv`、`/mnt`、`/data`、`/workspace` 等，并按是否含 Mods/Worlds、是否可写自动排序。
 
 **Q：安装工坊模组失败，提示没有下载通道？**  
 tModLoader 工坊条目需要 Steam 账号下载。任选其一：

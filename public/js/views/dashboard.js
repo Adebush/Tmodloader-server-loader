@@ -175,6 +175,21 @@ export function render(root) {
     $('hero-version').textContent = `版本 ${server.version || '未知'}`;
     $('hero-mods').textContent = server.modCount ?? '—';
 
+    if (!ready) {
+      const actions = root.querySelector('.hero-actions');
+      if (actions && !actions.querySelector('#btn-detect')) {
+        const detect = document.createElement('button');
+        detect.className = 'btn btn-ghost';
+        detect.id = 'btn-detect';
+        detect.innerHTML = `${icon('search')}自动检测服务器`;
+        detect.addEventListener('click', async () => {
+          const { openSetupWizard } = await import('./setup.js');
+          openSetupWizard({ firstRun: true, onDone: () => location.reload() });
+        });
+        actions.prepend(detect);
+      }
+    }
+
     $('btn-start').disabled = server.running || server.status === 'starting' || server.status === 'stopping';
     $('btn-stop').disabled = !server.running && server.status !== 'starting';
     $('btn-restart').disabled = !server.running;

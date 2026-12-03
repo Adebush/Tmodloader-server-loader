@@ -11,6 +11,8 @@ const { loadSettings } = require('../db');
 const { jobs } = require('../jobs');
 const { logBus } = require('../logbus');
 const { asyncWrap, badRequest } = require('./helpers');
+const { scan, validate } = require('../discover');
+const { settingsForClient, saveSettings } = require('../db');
 
 const router = express.Router();
 router.use(auth.requireAuth);
@@ -63,6 +65,61 @@ router.get(
     });
   }),
 );
+
+// ---------------------------------------------------------------- first run
+let scanCache = { at: 0, data: null };
+
+router.get(
+  '/setup/scan',
+  asyncWrap(async (req, res) => {
+    const force = req.query.force === '1';
+    const fresh = Date.now() - scanCache.at < 45 * 1000;
+    if (!force && fresh && scanCache.data) {
+      return res.json({ ...scanCache.data, cached: true });
+    }
+    const data = await scan({ force });
+    const configured = tmodServer.snapshot();
+    data.configured = {
+      tmodDir: configured.tmodDir,
+      worldsDir: configured.worldsDir,
+      detected: Boolean(configured.tmodDir),
+      running: Boolean(configured.running),
+    };
+    scanCache = { at: Date.now(), data };
+    res.json(data);
+  }),
+);
+
+router.post(
+  '/setup/apply',
+  asyncWrap(async (req, res) => {
+    const target = String(req.body?.path || req.body?.tmodDir || '').trim();
+    const info = await validate(target);
+    if (!info.valid) return badRequest(res, info.error);
+    saveSettings({ tmodDir: info.path });
+    scanCache = { at: 0, data: null };
+    logBus.push(`tModLoader directory set to ${info.path}`, 'panel', 'ok');
+    res.json({
+      ok: true,
+      detected: info,
+      settings: settingsForClient(),
+      paths: tmodPaths(),
+      binary: tmodBinary(),
+    });
+  }),
+);
+
+router.get('/setup/status', (req, res) => {
+  const snapshot = tmodServer.snapshot();
+  res.json({
+    configured: Boolean(snapshot.tmodDir),
+    running: Boolean(snapshot.running),
+    tmodDir: snapshot.tmodDir,
+    worldsDir: snapshot.worldsDir,
+    configFile: snapshot.configFile,
+    binary: tmodBinary(),
+  });
+});
 
 router.get('/server/config', (req, res) => res.json({ config: tmodServer.readConfig() }));
 
