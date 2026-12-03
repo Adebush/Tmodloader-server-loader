@@ -235,21 +235,31 @@ async function liveFetch(query, sort) {
   const promise = (async () => {
     // Chinese alias in the query -> also search its English name on Steam.
     const expansions = indexer.expandQuery(query).filter((term) => indexer.normText(term) !== indexer.normText(query));
-    const queries = [query, ...expansions].slice(0, 3);
+    const ascii = /^[a-z0-9]+$/.test(indexer.normText(query));
+    // A latin pinyin query is usually a miss for Steam; go straight to its
+    // English aliases instead of burning a request on an empty page.
+    const queries = (ascii && expansions.length ? expansions : [...expansions, query]).slice(0, 3);
     const ids = [];
+    const errors = [];
     let fetched = 0;
     let total = 0;
     let source = 'community';
     for (const term of queries) {
-      // eslint-disable-next-line no-await-in-loop
-      const res = await steam.queryWorkshop({ search: term, sort: 'hot', page: 1 });
-      indexer.upsertMods(res.results);
-      fetched += res.results.length;
-      total = res.total;
-      source = res.source;
-      for (const item of res.results) if (!ids.includes(item.id)) ids.push(item.id);
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const res = await steam.queryWorkshop({ search: term, sort: 'hot', page: 1 });
+        indexer.upsertMods(res.results);
+        fetched += res.results.length;
+        total = res.total;
+        source = res.source;
+        for (const item of res.results) if (!ids.includes(item.id)) ids.push(item.id);
+      } catch (err) {
+        // One query failing (e.g. Steam renders an empty page for no hits) must
+        // not stop the alias expansion from running.
+        errors.push(`${term}: ${err.message}`);
+      }
     }
-    const value = { fetched, total, source, expansions, ids };
+    const value = { fetched, total, source, expansions, ids, errors: errors.length ? errors : undefined };
     liveCache.set(cacheKey, { at: Date.now(), value });
     return value;
   })()

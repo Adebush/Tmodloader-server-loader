@@ -31,15 +31,14 @@ function buildPinyinAliasIndex() {
   if (!pinyinFn) return;
   reversePinyin.clear();
   for (const entry of seedEntries) {
-    const keyword = entry.match
+    const keywords = entry.match
       .slice()
-      .sort((a, b) => (a.endsWith('mod') ? 1 : 0) - (b.endsWith('mod') ? 1 : 0) || a.length - b.length)[0];
-    if (!keyword) continue;
+      .sort((a, b) => (a.endsWith('mod') ? 1 : 0) - (b.endsWith('mod') ? 1 : 0) || a.length - b.length);
     for (const alias of entry.aliases) {
       const { pinyin } = transliterate(alias);
       if (!pinyin || pinyin === normText(alias)) continue;
       const list = reversePinyin.get(pinyin) || [];
-      if (!list.includes(keyword)) list.push(keyword);
+      for (const keyword of keywords) if (keyword && !list.includes(keyword)) list.push(keyword);
       reversePinyin.set(pinyin, list);
     }
   }
