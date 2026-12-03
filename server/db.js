@@ -99,6 +99,9 @@ const DEFAULT_SETTINGS = {
   steamAppId: '1281930',
   terrariaAppId: '105600',
   steamApiKey: process.env.STEAM_API_KEY || '',
+  // Optional full command used to start the game server (shell syntax allowed).
+  // Used by host panels whose start.sh must launch the panel instead.
+  serverLaunchCmd: process.env.TMOD_LAUNCH_CMD || '',
   // behaviour
   autoSyncMinutes: '0',
   syncPages: '40',
@@ -148,7 +151,7 @@ function settingsForClient() {
   masked.sessionSecret = undefined;
   masked.envPassword = s.envPassword ? 'set' : '';
   masked.hasPassword = Boolean(s.passwordHash || s.envPassword);
-  masked.panelPort = process.env.PORT || 3000;
+  masked.panelPort = process.env.PANEL_PORT || process.env.PORT || 3000;
   return masked;
 }
 

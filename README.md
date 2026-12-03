@@ -7,7 +7,7 @@
 <p>
   <img alt="node" src="https://img.shields.io/badge/Node.js-22.5%2B-3c873a" />
   <img alt="license" src="https://img.shields.io/badge/license-MIT-2563eb" />
-  <img alt="tests" src="https://img.shields.io/badge/tests-22%20passed-0f9d58" />
+  <img alt="tests" src="https://img.shields.io/badge/tests-24%20passed-0f9d58" />
 </p>
 
 ![仪表盘](docs/assets/dashboard-light.png)
@@ -57,6 +57,37 @@ cd /root/tmodloader-panel && ./run.sh
 
 ---
 
+## 简幻欢无终端模式（只需要文件管理器）
+
+如果你的简幻欢实例**没有终端**、无法执行 `curl`/`bash`，用这个模式：
+
+简幻欢点「启动服务器」时会执行实例根目录的 `start.sh`，我们把 `start.sh` 换成一个引导脚本，它会自己把 Node、面板、游戏服一起拉起来，**不需要敲任何命令**。
+
+三步：
+
+1. 文件管理里把原来的 `start.sh` 重命名为 `start.original.sh`；
+2. 上传本仓库的 [`start-panel.sh`](start-panel.sh)，重命名为 `start.sh`（或直接把内容粘贴进原 `start.sh`）；
+3. 同目录新建 `panel.env`，写入：
+
+```env
+PANEL_PORT=12345
+PANEL_PASSWORD=你的密码
+TMOD_LAUNCH=dotnet tModLoader.dll -server -config serverconfig.txt
+```
+
+然后回控制台点「启动服务器」。首次会下载 Node 与面板（约 1–3 分钟），控制台会打印访问地址和密码。
+
+特点：
+
+- 简幻欢控制台输入的游戏指令（`say`/`save`/`kick`）会**自动转发**给游戏服；
+- 面板打不开时自动退回「只启动游戏服务器」，不影响开服；
+- 面板端口游戏端口互不影响，`PANEL_PORT` 独立；
+- 更新面板只需把 `panel.env` 的 `PANEL_UPDATE` 设为 `1` 重启一次。
+
+完整步骤、离线安装、排错见 **[docs/SIMPFUN_START_SH.md](docs/SIMPFUN_START_SH.md)**。
+
+---
+
 ## 目录
 
 - [功能](#功能)
@@ -91,6 +122,8 @@ cd /root/tmodloader-panel && ./run.sh
 ### 零门槛部署
 
 - **一键安装脚本**：自动找 Node、自动扫描 tModLoader、写配置、可选后台启动。
+- **无终端启动模式**：用 `start.sh` 引导面板 + 游戏服，适合没有 shell 的游戏面板，控制台输入自动桥接。
+- **自定义启动命令**：支持 `mise exec -- dotnet ...` 这类包装命令，兼容各家的 dotnet 安装方式。
 - **面板内自动检测**：首次登录弹出向导，扫描 `/root`、`/home`、`/opt`、`/srv`、`/mnt` 等位置，按可用性打分，点选即用。
 - 特别适合简幻欢这类「文件管理器只暴露 `/root`」的环境。
 
@@ -386,7 +419,9 @@ tmodloader-server-loader/
 │   ├── css/app.css
 │   └── js/{api,ui,state,app}.js + views/（含 setup.js 首次配置向导）
 ├── tests/                  # node:test
-├── install.sh              # 一键安装器
+├── install.sh              # 一键安装器（有终端时）
+├── start-panel.sh          # 无终端 start.sh 引导脚本（简幻欢等）
+├── dist/panel-runtime.tar.gz  # 预打包运行时（bootstrap 自动下载）
 ├── scripts/sync-workshop.js
 ├── docs/
 ├── .env.example
@@ -468,7 +503,7 @@ tmodloader-server-loader/
 
 > 如果你的容器同时运行着简幻欢自带的 tModLoader 启动项，请先停用它，否则两个进程会争抢 `7777`。面板只负责管理一个服务器实例。
 
-详细部署示例（systemd、Docker、Nginx、Windows）见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)。
+详细部署示例（systemd、Docker、Nginx、Windows）见 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)；无终端模式见 [`docs/SIMPFUN_START_SH.md`](docs/SIMPFUN_START_SH.md)。
 
 ---
 
@@ -536,7 +571,7 @@ npm test
 - 后台任务状态持久化；
 - tModLoader 目录扫描与路径校验。
 
-当前结果：**22 passed**。
+当前结果：**24 passed**。
 
 ---
 
@@ -544,6 +579,9 @@ npm test
 
 **Q：搜「灾厄」找不到 Calamity Mod？**  
 先确认已同步索引（或开启「深度搜索」）。面板会先查本地索引，本地不足时自动向 Steam 补全，并用别名把中文映射到英文再搜。仍找不到时，可在模组详情里手动添加别名。
+
+**Q：简幻欢没有终端，安装脚本用不了？**  
+用「简幻欢无终端模式」：把 `start-panel.sh` 覆盖到实例的 `start.sh`，写一个 `panel.env`，点启动即可。详见 [docs/SIMPFUN_START_SH.md](docs/SIMPFUN_START_SH.md)。面板会自动下载 Node 与本体，控制台输入照常转发给游戏服务器。
 
 **Q：不知道 tModLoader 装在哪 / 文件管理器看不到服务器目录？**  
 用一键安装脚本，它会扫描整台机器；已经装好面板的话，首次登录会自动弹出扫描向导，也可以在「设置 → 自动扫描安装位置」或仪表盘「自动检测服务器」里触发。扫描范围包括 `/root`、`/home`、`/opt`、`/srv`、`/mnt`、`/data`、`/workspace` 等，并按是否含 Mods/Worlds、是否可写自动排序。

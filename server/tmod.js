@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { tmodPaths, tmodBinary } = require('./config');
+const { tmodPaths, tmodBinary, tmodLaunchCommand } = require('./config');
 const { loadSettings } = require('./db');
 const { logBus } = require('./logbus');
 const { existsSync } = require('./util');
@@ -122,7 +122,8 @@ class TmodServer {
 
   start(extraArgs = []) {
     if (this.proc) return { ok: false, error: 'server is already running' };
-    const bin = tmodBinary();
+    const custom = tmodLaunchCommand();
+    const bin = custom || tmodBinary();
     if (!bin) {
       return {
         ok: false,
@@ -139,13 +140,17 @@ class TmodServer {
     this.cpuSample = null;
 
     const args = [...bin.baseArgs];
-    if (config) args.push('-config', config);
-    args.push(...extraArgs);
+    if (!custom && config) args.push('-config', config);
+    if (!custom) args.push(...extraArgs);
 
-    logBus.push(`starting: ${bin.command} ${args.join(' ')}`, 'tmod');
+    if (custom) {
+      logBus.push(`starting (custom launch): ${custom.display}`, 'tmod');
+    } else {
+      logBus.push(`starting: ${bin.command} ${args.join(' ')}`, 'tmod');
+    }
     try {
       this.proc = spawn(bin.command, args, {
-        cwd: paths.tmodDir || undefined,
+        cwd: custom ? custom.cwd : paths.tmodDir || undefined,
         env: { ...process.env, DOTNET_CLI_TELEMETRY_OPTOUT: '1' },
         shell: false,
         windowsHide: true,
@@ -305,6 +310,7 @@ class TmodServer {
       configFile: paths.serverConfigFile,
       lastError: this.lastError,
       exitReason: this.exitReason,
+      launchMode: tmodLaunchCommand() ? 'custom' : 'auto',
     };
   }
 }

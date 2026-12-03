@@ -6,7 +6,9 @@ const fs = require('node:fs');
 const { ROOT, DATA_DIR, loadSettings } = require('./db');
 const { existsSync } = require('./util');
 
-const PORT = Number(process.env.PORT || 3000);
+// PANEL_PORT wins so the host's own PORT (often the game port) stays intact
+// for the child tModLoader process.
+const PORT = Number(process.env.PANEL_PORT || process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 
 /** Platform default save folder used by tModLoader when no -savedirectory is passed. */
@@ -97,6 +99,25 @@ function tmodBinary() {
   return null;
 }
 
+/**
+ * A user-configured launch command wins over binary auto-detection. Host
+ * panels (Simpfun etc.) need `mise exec`/`dotnet` wrappers that only make
+ * sense as a shell command.
+ */
+function tmodLaunchCommand() {
+  const s = loadSettings();
+  const command = String(s.serverLaunchCmd || process.env.TMOD_LAUNCH_CMD || '').trim();
+  if (!command) return null;
+  const shell = existsSync('/bin/bash') ? '/bin/bash' : '/bin/sh';
+  return {
+    command: shell,
+    baseArgs: ['-lc', command],
+    kind: 'custom',
+    display: command,
+    cwd: tmodPaths().tmodDir || undefined,
+  };
+}
+
 function ensureDirs() {
   const p = tmodPaths();
   for (const dir of [p.backupsDir, p.uploadsDir, p.tmpDir, p.workshopCacheDir]) {
@@ -121,6 +142,7 @@ module.exports = {
   detectTmodDir,
   tmodPaths,
   tmodBinary,
+  tmodLaunchCommand,
   ensureDirs,
   publicUrl,
 };

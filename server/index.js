@@ -13,8 +13,60 @@ const auth = require('./auth');
 const { logBus } = require('./logbus');
 const { jobs } = require('./jobs');
 const { tmodServer } = require('./tmod');
+const { parseBool } = require('./util');
 const indexer = require('./workshop/indexer');
 const { startAutoSync } = require('./workshop/sync');
+
+// --------------------------------------------------- host-panel console bridge
+// When start.sh launches this process on a game host, the provider's console is
+// attached to our stdin. Forward those lines to the tModLoader child so the
+// built-in console keeps working, and mirror our own logs to stdout so they
+// appear there too.
+const CONSOLE_BRIDGE = parseBool(process.env.PANEL_CONSOLE_BRIDGE);
+
+if (parseBool(process.env.PANEL_TEE)) {
+  logBus.subscribe((entry) => {
+    try {
+      process.stdout.write(`[${entry.source}] ${entry.text}\n`);
+    } catch {
+      /* stdout closed */
+    }
+  });
+}
+
+function setupConsoleBridge() {
+  if (!CONSOLE_BRIDGE) return;
+  let buffer = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    buffer += chunk;
+    let index = buffer.indexOf('\n');
+    while (index !== -1) {
+      const line = buffer.slice(0, index).replace(/\r$/, '');
+      buffer = buffer.slice(index + 1);
+      bridgeLine(line);
+      index = buffer.indexOf('\n');
+    }
+  });
+  process.stdin.on('error', () => {});
+  process.stdin.resume();
+  logBus.push('console bridge active: host console input is forwarded to the server', 'panel');
+}
+
+function bridgeLine(line) {
+  const cmd = String(line || '').trim();
+  if (!cmd) return;
+  if (cmd === 'panel' || cmd === 'panel:help') {
+    logBus.push('panel: web panel is running; game commands typed here are forwarded', 'panel', 'ok');
+    return;
+  }
+  if (cmd.startsWith('panel:')) {
+    logBus.push(`panel command ignored: ${cmd}`, 'panel', 'warn');
+    return;
+  }
+  const result = tmodServer.command(cmd);
+  if (!result.ok) logBus.push(`console: ${result.error}`, 'console', 'warn');
+}
 
 const authRoutes = require('./routes/auth');
 const systemRoutes = require('./routes/system');
@@ -136,6 +188,7 @@ statusTimer.unref();
 
 async function bootstrap() {
   ensureDirs();
+  setupConsoleBridge();
   // Jobs cannot survive a panel restart; mark them instead of leaving the UI
   // showing a task that will never move again.
   require('./db').db
@@ -172,6 +225,12 @@ async function bootstrap() {
     console.log(`tModLoader Server Loader listening on ${url}`);
     if (!loadSettings().tmodDir) {
       console.log('tModLoader directory not configured yet - open Settings in the panel.');
+    }
+    if (parseBool(process.env.AUTO_START)) {
+      setTimeout(() => {
+        const result = tmodServer.start();
+        if (!result.ok) logBus.push(`auto start failed: ${result.error}`, 'tmod', 'error');
+      }, 800);
     }
   });
 }

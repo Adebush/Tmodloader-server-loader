@@ -74,6 +74,25 @@ test('world header parser degrades gracefully on junk input', () => {
   assert.equal(parsed.seed, '');
 });
 
+test('custom launch command is detected as shell mode', () => {
+  const { saveSettings } = require('../server/db');
+  saveSettings({ serverLaunchCmd: 'mise exec -- dotnet tModLoader.dll -server' });
+  const { tmodLaunchCommand } = require('../server/config');
+  const launch = tmodLaunchCommand();
+  assert.ok(launch);
+  assert.equal(launch.kind, 'custom');
+  assert.equal(launch.baseArgs[0], '-lc');
+  assert.match(launch.baseArgs[1], /dotnet tModLoader\.dll/);
+  saveSettings({ serverLaunchCmd: '' });
+  assert.equal(tmodLaunchCommand(), null);
+});
+
+test('bootstrap start-panel.sh has valid bash syntax', () => {
+  if (process.platform === 'win32') return;
+  const { execFileSync } = require('node:child_process');
+  execFileSync('bash', ['-n', path.join(__dirname, '..', 'start-panel.sh')], { stdio: 'pipe' });
+});
+
 test('job manager persists and clamps progress', () => {
   const { jobs } = require('../server/jobs');
   const job = jobs.create('test', 'unit test job');

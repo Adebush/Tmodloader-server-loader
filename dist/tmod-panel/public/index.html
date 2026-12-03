@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#05080f" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="Terraria tModLoader 服务器 Web 管理面板 — 工坊模组、世界、控制台、文件管理" />
+  <title>tModLoader Server Loader</title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M8 21V11l8 5 8-5v10' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="boot" class="boot">
+    <div class="boot-logo">tModLoader <span>Server Loader</span></div>
+    <div class="boot-bar"><i></i></div>
+    <p id="boot-text">正在连接面板…</p>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M8 21V11l8 5 8-5v10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="brand-text">
+          <strong>Server Loader</strong>
+          <small>tModLoader 面板</small>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <a href="#/dashboard" data-nav="dashboard" class="nav-item">
+          <span class="nav-ico" data-icon="dashboard"></span><span>仪表盘</span>
+        </a>
+        <a href="#/workshop" data-nav="workshop" class="nav-item">
+          <span class="nav-ico" data-icon="workshop"></span><span>创意工坊</span>
+        </a>
+        <a href="#/console" data-nav="console" class="nav-item">
+          <span class="nav-ico" data-icon="console"></span><span>控制台</span>
+        </a>
+        <a href="#/worlds" data-nav="worlds" class="nav-item">
+          <span class="nav-ico" data-icon="worlds"></span><span>世界</span>
+        </a>
+        <a href="#/files" data-nav="files" class="nav-item">
+          <span class="nav-ico" data-icon="files"></span><span>文件</span>
+        </a>
+        <a href="#/settings" data-nav="settings" class="nav-item">
+          <span class="nav-ico" data-icon="settings"></span><span>设置</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="server-chip" id="server-chip">
+          <span class="dot"></span><span id="chip-text">未连接</span>
+        </div>
+        <div class="sidebar-actions">
+          <button class="icon-btn" id="theme-toggle" title="切换主题" aria-label="切换主题">
+            <span data-icon="moon"></span>
+          </button>
+          <button class="icon-btn" id="logout-btn" title="退出登录" aria-label="退出登录">
+            <span data-icon="logout"></span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="打开菜单">
+          <span data-icon="menu"></span>
+        </button>
+        <div class="page-heading">
+          <h1 id="page-title">仪表盘</h1>
+          <p id="page-subtitle">服务器概览与快捷操作</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill" id="status-pill"><i></i><span>读取中</span></span>
+          <button class="btn btn-primary btn-sm" id="quick-start">启动服务器</button>
+        </div>
+      </header>
+
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="移动端导航">
+      <a href="#/dashboard" data-nav="dashboard"><span data-icon="dashboard"></span><em>仪表盘</em></a>
+      <a href="#/workshop" data-nav="workshop"><span data-icon="workshop"></span><em>工坊</em></a>
+      <a href="#/console" data-nav="console"><span data-icon="console"></span><em>控制台</em></a>
+      <a href="#/worlds" data-nav="worlds"><span data-icon="worlds"></span><em>世界</em></a>
+      <a href="#/files" data-nav="files"><span data-icon="files"></span><em>文件</em></a>
+    </nav>
+  </div>
+
+  <div id="login" class="login" hidden>
+    <form class="login-card" id="login-form" autocomplete="on">
+      <div class="login-head">
+        <div class="brand-mark large" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M8 21V11l8 5 8-5v10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h2>tModLoader Server Loader</h2>
+        <p>输入管理密码以继续</p>
+      </div>
+      <label class="field">
+        <span>管理员密码</span>
+        <input id="login-password" type="password" name="password" required autocomplete="current-password" placeholder="首次启动的密码见 data/initial-password.txt" />
+      </label>
+      <p class="form-error" id="login-error" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit" id="login-submit">登录</button>
+      <p class="login-hint">密码可通过 PANEL_PASSWORD 环境变量或设置页修改</p>
+    </form>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -22,6 +22,11 @@ export function render(root) {
             <span>serverconfig.txt</span>
             <input id="serverConfigFile" placeholder="留空使用安装目录/serverconfig.txt" />
           </label>
+          <label class="field" style="grid-column:1/-1">
+            <span>自定义启动命令（可选）</span>
+            <input id="serverLaunchCmd" placeholder="mise exec -- dotnet tModLoader.dll -server -config serverconfig.txt" spellcheck="false" />
+            <span class="hint">留空则自动检测 tModLoaderServer / dotnet。填写后面板用 bash 执行此命令，适合简幻欢这类需要 mise/dotnet 包装的服务器。</span>
+          </label>
           <div style="grid-column:1/-1" class="row wrap">
             <button class="btn btn-primary" type="submit">${icon('save')}保存路径</button>
             <button class="btn btn-ghost" type="button" id="redetect">${icon('refresh')}重新检测</button>
@@ -123,6 +128,7 @@ export function render(root) {
       'tmodDir',
       'worldsDir',
       'serverConfigFile',
+      'serverLaunchCmd',
       'steamcmdPath',
       'steamUser',
       'workshopDownloadCmd',
@@ -143,7 +149,8 @@ export function render(root) {
       <dt>Mods 目录</dt><dd class="mono">${esc(settings.paths?.modsDir || '—')}</dd>
       <dt>Worlds 目录</dt><dd class="mono">${esc(settings.paths?.worldsDir || '—')}</dd>
       <dt>serverconfig</dt><dd class="mono">${esc(settings.paths?.serverConfigFile || '—')}</dd>
-      <dt>启动方式</dt><dd class="mono">${settings.binary ? `${esc(settings.binary.command)} ${esc((settings.binary.baseArgs || []).join(' '))}` : '未找到可执行文件'}</dd>`;
+      <dt>自动检测启动</dt><dd class="mono">${settings.binary ? `${esc(settings.binary.command)} ${esc((settings.binary.baseArgs || []).join(' '))}` : '未找到可执行文件'}</dd>
+      <dt>当前生效</dt><dd class="mono">${state.status?.server?.launchMode === 'custom' ? '自定义启动命令' : '自动检测'}</dd>`;
     $('pw-env-note').hidden = !settings.settings?.envPassword;
 
     $('deploy-info').innerHTML = `
@@ -186,6 +193,7 @@ export function render(root) {
         tmodDir: $('tmodDir').value.trim(),
         worldsDir: $('worldsDir').value.trim(),
         serverConfigFile: $('serverConfigFile').value.trim(),
+        serverLaunchCmd: $('serverLaunchCmd').value.trim(),
       },
       event.target,
     );

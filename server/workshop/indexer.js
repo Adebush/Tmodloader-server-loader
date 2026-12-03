@@ -5,21 +5,21 @@ const path = require('node:path');
 const { db } = require('../db');
 const { normText, hasHan, nowSec, oneLine } = require('../util');
 
-let pinyinFn = null;
+const PINYIN_MAP = (() => {
+  try {
+    return require('./pinyin-map.json');
+  } catch {
+    return {};
+  }
+})();
+
 let pinyinReady = null;
 
+/** Kept async for callers; the dictionary is bundled, nothing to download. */
 function initPinyin() {
   if (!pinyinReady) {
-    pinyinReady = import('pinyin')
-      .then((mod) => {
-        pinyinFn = mod.pinyin || mod.default;
-        buildPinyinAliasIndex();
-        return pinyinFn;
-      })
-      .catch(() => {
-        pinyinFn = null;
-        return null;
-      });
+    buildPinyinAliasIndex();
+    pinyinReady = Promise.resolve(true);
   }
   return pinyinReady;
 }
@@ -28,7 +28,6 @@ function initPinyin() {
 const reversePinyin = new Map();
 
 function buildPinyinAliasIndex() {
-  if (!pinyinFn) return;
   reversePinyin.clear();
   for (const entry of seedEntries) {
     const keywords = entry.match
@@ -44,29 +43,22 @@ function buildPinyinAliasIndex() {
   }
 }
 
-function stripTones(s) {
-  return String(s || '')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
 /** Produce a latin transliteration plus initials for Chinese text. */
 function transliterate(text) {
-  if (!hasHan(text)) return { pinyin: normText(text), initials: '' };
-  if (!pinyinFn) return { pinyin: '', initials: '' };
-  try {
-    const groups = pinyinFn(String(text), { toneType: 'none' });
-    const syllables = [];
-    for (const group of groups) {
-      if (Array.isArray(group)) syllables.push(...group.map(stripTones));
-      else syllables.push(stripTones(group));
+  const source = String(text || '');
+  if (!hasHan(source)) return { pinyin: normText(source), initials: '' };
+  let full = '';
+  let initials = '';
+  for (const ch of source) {
+    const reading = PINYIN_MAP[ch];
+    if (reading) {
+      full += reading;
+      initials += reading[0];
+      continue;
     }
-    const full = normText(syllables.join(''));
-    const initials = normText(syllables.map((s) => s[0] || '').join(''));
-    return { pinyin: full, initials };
-  } catch {
-    return { pinyin: '', initials: '' };
+    if (/[a-z0-9]/i.test(ch)) full += ch.toLowerCase();
   }
+  return { pinyin: full, initials };
 }
 
 // ---------------------------------------------------------------- seed aliases
@@ -80,6 +72,8 @@ try {
 } catch {
   seedEntries = [];
 }
+
+buildPinyinAliasIndex();
 
 // Reverse map: normalized Chinese alias -> English search keywords.
 const reverseAliases = new Map();

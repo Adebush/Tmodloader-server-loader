@@ -98,6 +98,7 @@ router.put(
       'steamAppId',
       'terrariaAppId',
       'steamApiKey',
+      'serverLaunchCmd',
       'autoSyncMinutes',
       'syncPages',
       'logBufferLines',

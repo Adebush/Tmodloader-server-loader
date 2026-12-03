@@ -146,6 +146,7 @@ router.put(
       'upnp',
       'banlist',
       'npcstream',
+      'serverlaunchcmd',
     ]);
     for (const [key, value] of Object.entries(body)) {
       if (!editable.has(String(key).toLowerCase())) continue;
