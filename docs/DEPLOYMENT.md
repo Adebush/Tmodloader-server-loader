@@ -26,7 +26,7 @@
 在简幻欢的**终端 / 命令执行**里运行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Adebush/Tmodloader-server-loader/main/install.sh -o install.sh
+curl -fsSL https://cdn.jsdelivr.net/gh/Adebush/Tmodloader-server-loader@main/install.sh -o install.sh
 bash install.sh
 ```
 

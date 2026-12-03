@@ -19,9 +19,13 @@
 不需要会 Linux，也不需要知道服务器目录在哪：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Adebush/Tmodloader-server-loader/main/install.sh -o install.sh
+curl -fsSL https://cdn.jsdelivr.net/gh/Adebush/Tmodloader-server-loader@main/install.sh -o install.sh
 bash install.sh
 ```
+
+> 国内网络更推荐上面的 jsDelivr 地址；如果它不可用，可换成
+> `https://raw.githubusercontent.com/Adebush/Tmodloader-server-loader/main/install.sh`，
+> 或直接 `git clone` 后运行 `bash install.sh`。
 
 安装器会自动：
 
