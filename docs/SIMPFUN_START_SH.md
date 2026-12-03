@@ -144,6 +144,9 @@ Node 仍然需要联网下载；如果实例完全没有外网，需要自行上
 **Q：控制台输入指令没反应？**
 确认 `panel.env` 没有设置 `PANEL_DISABLE=1`；面板模式下输入会带 `[command]` 日志。若面板启动失败退回了直连模式，控制台也能正常输给游戏。
 
+**Q：之前用终端装过面板（install.sh），现在改用 start.sh 模式？**
+先停掉旧面板（运行 `停` 脚本或结束对应 node 进程），否则 start.sh 检测到端口已被旧面板占用会直接退出，游戏不会启动。两种模式不要同时开。
+
 **Q：原来的 `mise use -g dotnet@8.0` 还要吗？**
 脚本会自动执行一次（如果系统里有 `mise`）。没有 `mise` 但 `tModLoaderServer` 可直接运行时，把 `TMOD_LAUNCH` 改成 `./tModLoaderServer -config serverconfig.txt`。
 

@@ -14,7 +14,9 @@
 
 ---
 
-## 30 秒安装（推荐）
+## 30 秒安装（推荐，需要终端）
+
+> 如果实例**没有终端**、无法执行命令，直接看下面的 [简幻欢无终端模式](#简幻欢无终端模式只需要文件管理器)。
 
 不需要会 Linux，也不需要知道服务器目录在哪：
 
@@ -65,7 +67,7 @@ cd /root/tmodloader-panel && ./run.sh
 
 三步：
 
-1. 文件管理里把原来的 `start.sh` 重命名为 `start.original.sh`；
+1. 下载 [`start-panel.sh`](https://cdn.jsdelivr.net/gh/Adebush/Tmodloader-server-loader@main/start-panel.sh)（或直接复制仓库里的内容），把实例原来的 `start.sh` 重命名为 `start.original.sh`；
 2. 上传本仓库的 [`start-panel.sh`](start-panel.sh)，重命名为 `start.sh`（或直接把内容粘贴进原 `start.sh`）；
 3. 同目录新建 `panel.env`，写入：
 
