@@ -59,6 +59,18 @@ cd /root/tmodloader-panel && ./run.sh
 
 ---
 
+## 项目介绍视频
+
+[![项目介绍视频](video/poster.jpg)](video/tmodloader-server-loader-intro-1080p.mp4)
+
+128 秒，1080p，无旁白。内容依次是：功能演示、优点与不足、AI 编写与维护说明、两种安装方式。
+
+- 文件：[`video/tmodloader-server-loader-intro-1080p.mp4`](video/tmodloader-server-loader-intro-1080p.mp4)（16 MB）
+- 封面：[`video/poster.jpg`](video/poster.jpg)
+- 画面中的服务器、玩家、模组与日志均为本地演示数据；工坊条目来自 Steam 公开页面。
+
+---
+
 ## 简幻欢无终端模式（只需要文件管理器）
 
 如果你的简幻欢实例**没有终端**、无法执行 `curl`/`bash`，用这个模式：
